@@ -1,98 +1,305 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 💳 Payment Provider Microservice
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-ready Payment Gateway simulation built with **NestJS**, **Prisma ORM**, and **PostgreSQL**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+This project simulates a real-world payment provider, including:
 
-## Description
+* Forced approval and decline cards
+* Luhn algorithm validation
+* Fraud detection rules
+* Artificial gateway delay
+* Clean Architecture (DDD-inspired)
+* Event-driven ready structure (RabbitMQ-ready)
+* Unit tests
+* Structured logging
+* Global exception handling
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## 🚀 Tech Stack
 
-```bash
-$ npm install
+* **NestJS**
+* **Prisma ORM**
+* **PostgreSQL**
+* **TypeScript**
+* **class-validator**
+* **Jest**
+* **Docker**
+
+---
+
+## 🏗 Architecture
+
+This project follows a **DDD-inspired Clean Architecture**:
+
+```
+Controller → Application Service → Domain → Repository → Prisma
 ```
 
-## Compile and run the project
+### Layers
 
-```bash
-# development
-$ npm run start
+**Domain**
 
-# watch mode
-$ npm run start:dev
+* Entities
+* Value Objects (CardVO with Luhn validation)
+* Enums
 
-# production mode
-$ npm run start:prod
+**Application**
+
+* PaymentService (business orchestration)
+
+**Infrastructure**
+
+* Prisma implementation
+* Repository implementation
+
+**Contracts**
+
+* EventPublisher interface (RabbitMQ-ready)
+
+The project is designed to easily migrate from REST to an event-driven microservice.
+
+---
+
+## 📦 Features
+
+### ✅ Payment Processing Endpoint
+
+```
+POST /payments
 ```
 
-## Run tests
+### Request Body
 
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```json
+{
+  "cardNumber": "4111111111111111",
+  "cardHolderName": "John Doe",
+  "expirationDate": "12/30",
+  "cvv": "123",
+  "amount": 100,
+  "orderId": "order-123"
+}
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## 🧠 Business Rules
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 🎯 Forced Cards
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+| Card Number      | Behavior |
+| ---------------- | -------- |
+| 4111111111111111 | APPROVED |
+| 4000000000000000 | DECLINED |
+
+---
+
+### 🔎 Validations
+
+* Luhn algorithm validation
+* Expiration date validation
+* CVV validation (3 or 4 digits)
+* Amount must be > 0
+* Card holder name required
+
+---
+
+### 🛡 Fraud Rules
+
+* Amount > 10,000 → `DECLINED (suspected_fraud)`
+
+---
+
+### 📊 Possible Status
+
+* `APPROVED`
+* `DECLINED`
+* `INVALID`
+* `ERROR`
+
+---
+
+### ⏳ Gateway Simulation
+
+Every transaction simulates a 1–2 second artificial delay to mimic real-world providers.
+
+---
+
+## 🗄 Database Schema (Prisma)
+
+```prisma
+model Payment {
+  id               String   @id @default(uuid())
+  orderId          String   @unique
+  cardLast4Digits  String
+  amount           Decimal
+  status           PaymentStatus
+  reason           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+⚠️ The full card number is **never stored**.
+Only the last 4 digits are persisted.
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+# ⚙️ Environment Variables
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Create a `.env` file based on:
 
-## Support
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/payment_db?schema=public"
+PORT=3000
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+# 🐳 Docker Setup (Recommended)
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+This project includes a PostgreSQL container for local development.
 
-## License
+## docker-compose.yml
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```yaml
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: payment_database
+    restart: always
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+```
+
+---
+
+# 🚀 Quick Start (Full Setup – Recommended)
+
+### 1️⃣ Start PostgreSQL container
+
+```bash
+docker-compose up -d
+```
+
+Wait a few seconds until the database is fully initialized.
+
+---
+
+### 2️⃣ Install dependencies
+
+```bash
+npm install
+```
+
+---
+
+### 3️⃣ Generate Prisma client
+
+```bash
+npx prisma generate
+```
+
+---
+
+### 4️⃣ Run database migrations
+
+```bash
+npx prisma migrate dev
+```
+
+---
+
+### 5️⃣ Start application
+
+```bash
+npm run start:dev
+```
+
+Application runs at:
+
+```
+http://localhost:3000
+```
+
+---
+
+# 🧪 Running Tests
+
+```bash
+npm run test
+```
+
+Includes:
+
+* Forced approval test
+* Forced decline test
+* Fraud validation test
+
+---
+
+# 🔮 Event-Driven Ready
+
+The project already includes:
+
+```ts
+interface EventPublisher {
+  publish(event: string, payload: any): Promise<void>;
+}
+```
+
+Currently implemented as a console publisher.
+
+To integrate RabbitMQ:
+
+* Replace `ConsoleEventPublisher`
+* Implement RabbitMQ publisher
+* Keep business logic unchanged
+
+---
+
+# 📈 Production-Ready Characteristics
+
+* Clean separation of concerns
+* SOLID principles
+* No sensitive data persistence
+* Prepared for microservices architecture
+* Container-ready
+* Scalable structure
+
+---
+
+# 🧩 Future Improvements
+
+* Dockerfile for full containerization
+* RabbitMQ integration
+* Idempotency protection (orderId)
+* Observability (OpenTelemetry)
+* Rate limiting
+* Refund endpoint
+* Circuit breaker simulation
+* Webhook callback simulation
+
+---
+
+# 📜 License
+
+MIT
+
+---
+
+# 👨‍💻 Author
+
+Built as a professional-grade payment provider simulation for microservices architecture and fintech studies.
+
+---
