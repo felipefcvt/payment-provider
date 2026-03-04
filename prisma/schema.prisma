@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentStatus {
+  APPROVED
+  DECLINED
+  INVALID
+  ERROR
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  orderId         String        @unique
+  cardLast4Digits String
+  amount          Decimal       @db.Decimal(10, 2)
+  status          PaymentStatus
+  reason          String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
